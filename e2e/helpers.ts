@@ -156,8 +156,10 @@ export async function githubInstallSession(baseUrl: string, installationId = "10
   const start = await fetch(`${baseUrl}/api/github/install/start`, { redirect: "manual" });
   const stateCookie = /shiplog_github_state=([^;]+)/.exec(start.headers.get("set-cookie") ?? "");
   const state = stateCookie?.[1] ?? "";
+  // The callback needs the GitHub user's OAuth code; the mock grants access to exactly this installation.
+  const code = `e2e-code:${installationId}`;
   const r = await fetch(
-    `${baseUrl}/api/github/install/callback?installation_id=${installationId}&setup_action=install&state=${encodeURIComponent(state)}`,
+    `${baseUrl}/api/github/install/callback?installation_id=${installationId}&setup_action=install&state=${encodeURIComponent(state)}&code=${encodeURIComponent(code)}`,
     {
       redirect: "manual",
       headers: state ? { cookie: `shiplog_github_state=${state}` } : {},

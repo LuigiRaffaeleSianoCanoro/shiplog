@@ -291,9 +291,30 @@ function githubInstallation(res, id) {
   });
 }
 
+/** GitHub user OAuth. Code "e2e-code:<ids>" yields a user who can access exactly those installation ids. */
+function handleGithubOauth(pathname, req, res) {
+  if (req.method !== "POST" || pathname !== "/github-oauth/login/oauth/access_token") return false;
+  readBody(req).then((raw) => {
+    const m = /^e2e-code:(.*)$/.exec(JSON.parse(raw || "{}").code ?? "");
+    json(res, 200, m ? { access_token: `e2e-user:${m[1]}`, token_type: "bearer" } : { error: "bad_verification_code" });
+  });
+  return true;
+}
+
 function handleGithub(pathname, req, res) {
   if (!pathname.startsWith("/github/")) return false;
   const p = pathname.slice("/github".length);
+
+  if (req.method === "GET" && p === "/user/installations") {
+    const m = /^Bearer e2e-user:(.*)$/.exec(req.headers.authorization ?? "");
+    if (!m) {
+      json(res, 401, { message: "Bad credentials" });
+      return true;
+    }
+    const ids = m[1].split(",").filter(Boolean);
+    json(res, 200, { total_count: ids.length, installations: ids.map((id) => ({ id: Number(id) })) });
+    return true;
+  }
 
   if (req.method === "GET" && p === "/app") {
     json(res, 200, { slug: "shiplog-e2e" });
@@ -407,6 +428,7 @@ createServer((req, res) => {
   if (handleJwks(pathname, res)) return;
   if (handleNeon(pathname, req, res)) return;
   if (handleOrigin(pathname, req, res)) return;
+  if (handleGithubOauth(pathname, req, res)) return;
   if (handleGithub(pathname, req, res)) return;
   res.writeHead(404);
   res.end("not found");
