@@ -13,6 +13,11 @@ export const env = {
   githubAppId: unset(process.env.GITHUB_APP_ID),
   githubAppPrivateKey: unset(process.env.GITHUB_APP_PRIVATE_KEY).replace(/\\n/g, "\n"),
   githubWebhookSecret: unset(process.env.GITHUB_WEBHOOK_SECRET),
+  /** GitHub App OAuth client. Required to verify that the installing user can access the installation. */
+  githubClientId: unset(process.env.GITHUB_CLIENT_ID),
+  githubClientSecret: unset(process.env.GITHUB_CLIENT_SECRET),
+  /** Override for local e2e mocks (default GitHub web host for OAuth). */
+  githubOauthBase: (process.env.GITHUB_OAUTH_BASE ?? "https://github.com").replace(/\/+$/, ""),
   originApi: process.env.ORIGIN_API_BASE ?? "https://api.cursor.com/v1/origin",
   /** Override for local e2e mocks (default GitHub REST host). */
   githubApi: process.env.GITHUB_API_BASE ?? "https://api.github.com",
