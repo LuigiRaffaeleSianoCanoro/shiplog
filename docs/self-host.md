@@ -70,11 +70,13 @@ For GitHub-native or GitHub-mirrored repos (tag pushes and webhooks from GitHub)
 - `GITHUB_APP_ID` — numeric app id from GitHub App settings.
 - `GITHUB_APP_PRIVATE_KEY` — PEM private key generated for the app (paste in Vercel; `\n` escapes allowed).
 - `GITHUB_WEBHOOK_SECRET` — secret you configure on the GitHub App webhook (used for `X-Hub-Signature-256`).
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` — the GitHub App's OAuth client (App settings, **Client ID** and **Generate a new client secret**). Required: the install callback only issues a session after the state cookie matches **and** the GitHub user who completed OAuth can access the installation (`GET /user/installations`). Without them the callback answers 503.
 
 In the GitHub App settings:
 
 - **Webhook URL:** `https://<your-vercel-host>/api/webhooks/github`
-- **Setup URL (optional but recommended):** `https://<your-vercel-host>/api/github/install/callback`
+- **Setup URL:** `https://<your-vercel-host>/api/github/install/callback`
+- **Callback URL (user authorization):** the same `https://<your-vercel-host>/api/github/install/callback`. Shiplog sends the user through GitHub's OAuth authorize step with this `redirect_uri` to verify who installed. Optionally tick **Request user authorization (OAuth) during installation** to do it in one hop.
 - **Repository permissions:**
   - **Contents:** Read and write (read `.shiplog.yml`, changelog paths, and optional history backfill commits)
   - **Issues:** Read and write (PR conversation comments for acknowledgements and prompt fallback)
@@ -91,6 +93,7 @@ Users can install with `https://<your-host>/api/github/install/start` (same `SHI
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` — use Supabase instead of Blob if you prefer (see `supabase/migrations/0001_shiplog.sql`). Not required when Blob is connected.
 - `ORIGIN_API_BASE` — override Origin API base (default `https://api.cursor.com/v1/origin`).
 - `GITHUB_API_BASE` — override GitHub REST API host (default `https://api.github.com`). Used by local Playwright e2e mocks only.
+- `GITHUB_OAUTH_BASE` — override GitHub web host for user OAuth (default `https://github.com`). Used by local Playwright e2e mocks only.
 - `CURSOR_API_BASE` — override Cursor API base (default `https://api.cursor.com`).
 - `ORIGIN_JWKS_URL` — override JWKS URL for webhook verification (default production Cursor JWKS). Local tests only.
 - `SHIPLOG_INSECURE_WEBHOOKS` — `true` skips webhook signatures when `NODE_ENV` is not `production`. **Never set on Vercel production.**
