@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 
+// Delivery resolves the webhook host and refuses internal addresses (audit M1); keep tests off the network.
+vi.mock("node:dns", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:dns")>();
+  return { ...actual, promises: { ...actual.promises, lookup: async () => [{ address: "93.184.216.34", family: 4 }] } };
+});
+
 const master = randomBytes(32).toString("base64");
 const slack = "https://hooks.slack.com/services/T/B/x";
 

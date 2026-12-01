@@ -1,4 +1,7 @@
 /** Outbound user-configured webhooks (Slack, Discord, generic HTTP). Inbound Origin verification lives in lib/webhook.ts. */
+import { promises as dns } from "node:dns";
+import { isIP } from "node:net";
+import { isBlockedAddress, isBlockedHostname } from "./net-guard";
 
 export type NotifyEvent = "changelog_entry" | "release_cut";
 
@@ -12,7 +15,33 @@ export interface NotifyPayload {
   version?: string;
 }
 
-const HTTPS = /^https:\/\//i;
+/** Playwright e2e and local dev only: http loopback when SHIPLOG_ALLOW_HTTP_NOTIFY=true. */
+function isLocalTestNotifyUrl(u: URL): boolean {
+  return (
+    process.env.SHIPLOG_ALLOW_HTTP_NOTIFY === "true" &&
+    process.env.VERCEL !== "1" &&
+    u.protocol === "http:" &&
+    (u.hostname === "127.0.0.1" || u.hostname === "localhost")
+  );
+}
+
+/**
+ * Delivery-time check: every address the hostname resolves to must be public.
+ * Catches DNS names that point at internal ranges. A rebind between this lookup and the
+ * connection is still possible; redirects are not followed, so the window stays narrow.
+ */
+async function resolvesToPublicAddresses(url: string): Promise<boolean> {
+  const u = new URL(url);
+  if (isLocalTestNotifyUrl(u)) return true;
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (isIP(host)) return !isBlockedAddress(host);
+  try {
+    const addrs = await dns.lookup(host, { all: true, verbatim: true });
+    return addrs.length > 0 && addrs.every((a) => !isBlockedAddress(a.address));
+  } catch {
+    return false;
+  }
+}
 
 export function isValidNotifyWebhookUrl(raw: string): boolean {
   const s = raw.trim();
@@ -20,15 +49,10 @@ export function isValidNotifyWebhookUrl(raw: string): boolean {
   try {
     const u = new URL(s);
     if (!u.hostname) return false;
-    if (u.protocol === "https:") return true;
-    if (
-      process.env.SHIPLOG_ALLOW_HTTP_NOTIFY === "true" &&
-      u.protocol === "http:" &&
-      (u.hostname === "127.0.0.1" || u.hostname === "localhost")
-    ) {
-      return true;
-    }
-    return false;
+    if (isLocalTestNotifyUrl(u)) return true;
+    if (u.protocol !== "https:") return false;
+    // Block internal destinations (SSRF): loopback, private, link-local/metadata, reserved.
+    return !isBlockedHostname(u.hostname);
   } catch {
     return false;
   }
@@ -173,6 +197,11 @@ async function deliverNotifyWebhook(url: string, payload: NotifyPayload): Promis
   const body = JSON.stringify(bodyFor(url, payload));
   let backoffSpentMs = 0;
 
+  if (!(await resolvesToPublicAddresses(url))) {
+    logNotifyAttempt({ url: urlRedacted, attempt: 0, maxAttempts: NOTIFY_WEBHOOK_MAX_ATTEMPTS, ok: false, willRetry: false, error: "blocked: destination is not a public address" });
+    return;
+  }
+
   for (let attempt = 1; attempt <= NOTIFY_WEBHOOK_MAX_ATTEMPTS; attempt++) {
     let status: number | undefined;
     let errorMessage: string | undefined;
@@ -184,6 +213,8 @@ async function deliverNotifyWebhook(url: string, payload: NotifyPayload): Promis
         method: "POST",
         headers: { "content-type": "application/json" },
         body,
+        // Never follow redirects: a public URL could bounce the POST to an internal one.
+        redirect: "manual",
       });
       status = r.status;
       if (r.ok) {

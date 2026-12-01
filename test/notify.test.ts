@@ -14,6 +14,12 @@ import {
   type NotifyPayload,
 } from "@/lib/notify";
 
+// Delivery resolves the webhook host and refuses internal addresses (audit M1); keep tests off the network.
+vi.mock("node:dns", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:dns")>();
+  return { ...actual, promises: { ...actual.promises, lookup: async () => [{ address: "93.184.216.34", family: 4 }] } };
+});
+
 const payload: NotifyPayload = {
   event: "changelog_entry",
   repo: "luigi/demo",
