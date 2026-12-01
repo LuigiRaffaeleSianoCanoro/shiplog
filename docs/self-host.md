@@ -70,11 +70,13 @@ For GitHub-native or GitHub-mirrored repos (tag pushes and webhooks from GitHub)
 - `GITHUB_APP_ID` — numeric app id from GitHub App settings.
 - `GITHUB_APP_PRIVATE_KEY` — PEM private key generated for the app (paste in Vercel; `\n` escapes allowed).
 - `GITHUB_WEBHOOK_SECRET` — secret you configure on the GitHub App webhook (used for `X-Hub-Signature-256`).
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` — the GitHub App's OAuth client (App settings, **Client ID** and **Generate a new client secret**). Required: the install callback only issues a session after the state cookie matches **and** the GitHub user who completed OAuth can access the installation (`GET /user/installations`). Without them the callback answers 503.
 
 In the GitHub App settings:
 
 - **Webhook URL:** `https://<your-vercel-host>/api/webhooks/github`
-- **Setup URL (optional but recommended):** `https://<your-vercel-host>/api/github/install/callback`
+- **Setup URL:** `https://<your-vercel-host>/api/github/install/callback`
+- **Callback URL (user authorization):** the same `https://<your-vercel-host>/api/github/install/callback`. Shiplog sends the user through GitHub's OAuth authorize step with this `redirect_uri` to verify who installed. Optionally tick **Request user authorization (OAuth) during installation** to do it in one hop.
 - **Repository permissions:**
   - **Contents:** Read and write (read `.shiplog.yml`, changelog paths, and optional history backfill commits)
   - **Issues:** Read and write (PR conversation comments for acknowledgements and prompt fallback)
@@ -91,11 +93,12 @@ Users can install with `https://<your-host>/api/github/install/start` (same `SHI
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` — use Supabase instead of Blob if you prefer (see `supabase/migrations/0001_shiplog.sql`). Not required when Blob is connected.
 - `ORIGIN_API_BASE` — override Origin API base (default `https://api.cursor.com/v1/origin`).
 - `GITHUB_API_BASE` — override GitHub REST API host (default `https://api.github.com`). Used by local Playwright e2e mocks only.
+- `GITHUB_OAUTH_BASE` — override GitHub web host for user OAuth (default `https://github.com`). Used by local Playwright e2e mocks only.
 - `CURSOR_API_BASE` — override Cursor API base (default `https://api.cursor.com`).
 - `ORIGIN_JWKS_URL` — override JWKS URL for webhook verification (default production Cursor JWKS). Local tests only.
 - `SHIPLOG_INSECURE_WEBHOOKS` — `true` skips webhook signatures when `NODE_ENV` is not `production`. **Never set on Vercel production.**
 - `SHIPLOG_QUEUE_STALE_DAYS`: how many days a PR queued by `batch: release` or `batch: daily` may wait before the cron poll recovers it (default 14, `0` turns it off). If the installation has no Cursor key any more, Shiplog posts every queued PR as one ready-to-run prompt on the newest PR and closes the queue, at $0. With a key, it never launches an agent on its own. It comments once on the newest PR, asking for `/shiplog release` (or, for `daily`, to check the key), and the PRs stay queued. The poll response reports `stale.recovered` and `stale.reminded`.
-- `SHIPLOG_ALLOW_HTTP_NOTIFY` — `true` allows `http://127.0.0.1` or `http://localhost` notify URLs (Playwright e2e and local dev only). Production still requires `https:`.
+- `SHIPLOG_ALLOW_HTTP_NOTIFY` — `true` allows `http://127.0.0.1` or `http://localhost` notify URLs (Playwright e2e and local dev only). Production still requires `https:`, and the flag is ignored on Vercel (`VERCEL=1`). Notify URLs that point at loopback, private, link-local (cloud metadata), CGNAT or reserved addresses, or at `localhost`, `*.local` or `*.internal` names, are rejected. Delivery also resolves the hostname and skips it when any address is internal, and never follows redirects.
 - `NEXT_PUBLIC_POSTHOG_KEY` — PostHog project API key (public; safe in the browser). When unset, analytics is disabled.
 - `NEXT_PUBLIC_POSTHOG_HOST` — PostHog ingest host (default `https://us.i.posthog.com`). The app proxies browser traffic through `/ingest` on your domain.
 
