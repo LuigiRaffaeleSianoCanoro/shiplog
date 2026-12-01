@@ -44,14 +44,14 @@ function jobProps(job: Job): Record<string, unknown> {
   };
 }
 
-/** Post-response analytics so ISR pages never call `headers()` during render. */
+/**
+ * Post-response analytics for the ISR public page. Next.js forbids `headers()` inside `after()`
+ * while rendering a page, and reading it during render would opt the page out of ISR, so the
+ * user agent is unknown here and the event carries no bot verdict.
+ */
 export function schedulePublicChangelogViewed(repoSlug: string): void {
   try {
-    after(async () => {
-      const { headers } = await import("next/headers");
-      const ua = (await headers()).get("user-agent");
-      await trackPublicChangelogViewed(repoSlug, ua);
-    });
+    after(() => trackPublicChangelogViewed(repoSlug, null));
   } catch {
     void trackPublicChangelogViewed(repoSlug, null);
   }
@@ -80,7 +80,7 @@ export function scheduleApiRead(
 export async function trackPublicChangelogViewed(repoSlug: string, userAgent: string | null): Promise<void> {
   await captureServerEvent(AnalyticsEvents.publicChangelogViewed, {
     repo: repoSlug,
-    is_bot: isLikelyBotUserAgent(userAgent),
+    ...(userAgent == null ? {} : { is_bot: isLikelyBotUserAgent(userAgent) }),
   });
   scheduleFlush();
 }

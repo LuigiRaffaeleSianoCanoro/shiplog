@@ -87,6 +87,8 @@ Roadmap source: shiplog-estrategia.md, section 3. One small PR per item against 
 
 - 2026-10-16. Playwright e2e (pre-merge `feat/mvp`). Added `npm run test:e2e`: `next build` + `next start` on port 3099, in-memory store via `SHIPLOG_DATA_FILE`, local mock server (Origin JWKS + REST, GitHub REST, Neon chat, notify capture) with signed Origin and GitHub webhooks. `GITHUB_API_BASE` env routes GitHub App HTTP calls to the mock. `SHIPLOG_ALLOW_HTTP_NOTIFY=true` in e2e only so loopback notify URLs validate (production still requires `https:`). Vitest excludes `e2e/` so Playwright specs are not double-run. CI job `e2e` uploads `e2e/artifacts/*.png` screenshots. Bugs fixed while wiring tests: session cookie name is `shiplog_inst` (helpers initially used the wrong name); notify rejected `http://127.0.0.1` without the new flag.
 
+- 2026-12-01. Audit M7. `schedulePublicChangelogViewed` called `headers()` inside `after()`. Next.js forbids that while rendering a page, so every public changelog render logged "used `headers()` inside `after()`" (11 times per e2e run) and the `public_changelog_viewed` event was never sent. Reading `headers()` during render instead would opt the page out of ISR (`revalidate = 300`), so the event is now sent from `after()` without a user agent and omits `is_bot` rather than claiming `false`. Under ISR this event counts renders and regenerations, not every visit (the public changelog layout has no browser PostHog snippet, so per-visit counts would need a separate change).
+
 ## Left to do
 
 - Item 2. Neon test mode keeps its own stored changelog and ignores `changelog:` (path matters only for agent and prompt modes).
