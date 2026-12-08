@@ -13,3 +13,9 @@ export function githubInstallStartUrl() {
   const b = base();
   return b ? `${b}/api/github/install/start` : "/api/github/install/start";
 }
+
+/** Setup-page GitHub link. Null when the App is not configured, because the route would answer 503. */
+export function githubInstallCta(configured: boolean): string | null {
+  if (!configured) return null;
+  return githubInstallStartUrl();
+}

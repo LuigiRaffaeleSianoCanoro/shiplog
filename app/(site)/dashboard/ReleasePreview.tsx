@@ -26,7 +26,7 @@ export function ReleasePreview({ previews, flushAccess = () => null, notice }: {
   if (!previews.length && !n) return null;
   return (
     <div className="panel fade-up d2" id="release-preview">
-      <h3>Next release preview</h3>
+      <h2>Next release preview</h2>
       {n && <p className={n.ok ? "rp-notice" : "rp-notice off"} role="status">{n.text}</p>}
       {previews.length > 0 && <p className="muted">PRs waiting for a batch, grouped the way the release comment will group them. Opening this view runs nothing.</p>}
       {previews.map((p) => {

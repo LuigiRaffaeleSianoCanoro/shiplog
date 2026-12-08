@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
+import { SETUP_DESCRIPTION, SETUP_TITLE, publicPageMetadata } from "@/lib/site";
 import { getStore } from "@/lib/store";
 import { env } from "@/lib/env";
 import SetupForm from "./SetupForm";
 import NotifyForm from "./NotifyForm";
 import { getInstallationInfo } from "@/lib/vcs";
 import { getGithubInstallationInfo, githubConfigured } from "@/lib/github";
-import { originInstallStartUrl, githubInstallStartUrl } from "@/lib/install-paths";
+import { originInstallStartUrl, githubInstallCta, githubInstallStartUrl } from "@/lib/install-paths";
 import { originConfigured } from "@/lib/origin";
 import { cookies } from "next/headers";
 import { COOKIE, readSession } from "@/lib/session";
@@ -12,6 +14,12 @@ import { GITHUB_SPONSORS_URL } from "@/lib/sponsors";
 import type { InstallProvider } from "@/lib/store/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: SETUP_TITLE,
+  description: SETUP_DESCRIPTION,
+  path: "/setup",
+});
 
 export default async function Setup({ searchParams }: { searchParams: Promise<{ installation_id?: string }> }) {
   const { installation_id } = await searchParams;
@@ -38,16 +46,19 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   }
   const session = readSession((await cookies()).get(COOKIE)?.value);
   const key = inst ? await store.getKey(inst.id) : null;
+  const githubCta = githubInstallCta(githubConfigured());
   return (
     <main className="wrap page" style={{ maxWidth: 620 }}>
       <h1 className="fade-up">Connect <span className="accent">your Cursor key</span></h1>
       {!installation_id && (
         <div className="muted fade-up d1">
-          <p>Install Shiplog on one or both providers. Each install gets its own <code>installation_id</code> and setup session.</p>
+          <p>{githubCta
+            ? <>Install Shiplog on Cursor Origin, or on GitHub as well. Each install gets its own <code>installation_id</code> and setup session.</>
+            : <>Install Shiplog on Cursor Origin. Each install gets its own <code>installation_id</code> and setup session.</>}
+          </p>
           <p style={{ marginTop: 12 }}>
             <a href={originInstallStartUrl()} className="pill">Install on Origin</a>
-            <span style={{ margin: "0 8px" }} />
-            <a href={githubInstallStartUrl()} className="pill gray">Install on GitHub</a>
+            {githubCta ? <><span style={{ margin: "0 8px" }} /><a href={githubCta} className="pill gray">Install on GitHub</a></> : null}
           </p>
         </div>
       )}
@@ -86,7 +97,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
         </>
       )}
       <div className="panel fade-up d2">
-        <h3>What we store</h3>
+        <h2>What we store</h2>
         <p className="muted">Your key is encrypted at rest (AES-256-GCM with a server-held secret, unique IV, bound to this installation). We keep the last 4 characters so you can tell keys apart. The full key is never logged, shown, or returned. It is decrypted only to call the Cursor API. Rotating a key overwrites the old one; uninstalling or clicking Remove deletes it.</p>
       </div>
     </main>

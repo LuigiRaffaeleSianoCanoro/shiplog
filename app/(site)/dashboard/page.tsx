@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { DASHBOARD_DESCRIPTION, DASHBOARD_TITLE, publicPageMetadata } from "@/lib/site";
 import { getStore } from "@/lib/store";
 import { env } from "@/lib/env";
 import { agentRunStats, pollAgents } from "@/lib/jobs";
@@ -12,6 +14,13 @@ import { releasePreviews } from "@/lib/release-preview";
 import { ReleasePreview, type FlushAccess } from "./ReleasePreview";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: DASHBOARD_TITLE,
+  description: DASHBOARD_DESCRIPTION,
+  path: "/dashboard",
+  index: false,
+});
 const PREVIEW_CONFIG_REPOS = 20;
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ installation_id?: string; token?: string; flush?: string; repo?: string; prs?: string; runs?: string; failed?: string }> }) {
@@ -22,7 +31,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const operator = !!env.dashboardToken && !!token && safeEqual(token, env.dashboardToken);
   const session = readSession((await cookies()).get(COOKIE)?.value);
   if (!operator && !(scoped && session === scoped)) {
-    return <main className="wrap page"><h1>Dash<span className="accent">board</span></h1><p className="muted">Open from your setup page link (sessions last 1 hour; reinstall or re-consent to get a new one).</p></main>;
+    return <main className="wrap page"><h1>Dash<span className="accent">board</span></h1><p className="muted">Open from your setup page link (sessions last 1 hour; reinstall or re-consent to get a new one). <a href="/setup">Back to setup</a></p></main>;
   }
   await pollAgents().catch(() => 0); // Hobby cron is daily; also poll on view (after auth).
   const installs = scoped ? [await store.getInstallation(scoped)].filter(Boolean) as Awaited<ReturnType<typeof store.listInstallations>> : await store.listInstallations();
@@ -50,7 +59,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <span className="muted"> · open source on GitHub Sponsors</span>
       </p>
       <div className="panel fade-up d1">
-        <h3>Installations</h3>
+        <h2>Installations</h2>
         <div className="table-scroll"><table><thead><tr><th>Installation</th><th>Provider</th><th>Namespace</th><th>Status</th><th>Key</th><th>Agent runs</th></tr></thead><tbody>
           {await Promise.all(installs.map(async (i) => { const k = await store.getKey(i.id); const runs = agentRunStats(await store.listJobs(i.id), new Date()); const prov = i.provider ?? "origin"; return (
             <tr key={i.id}><td><code>{i.id}</code></td><td><span className={prov === "github" ? "pill gray" : "pill"}>{prov === "github" ? "GitHub" : "Origin"}</span></td><td>{i.namespace}</td>
@@ -62,14 +71,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
       <ReleasePreview previews={previews} flushAccess={flushAccess} notice={notice} />
       <div className="panel fade-up d2">
-        <h3>Recent jobs</h3>
+        <h2>Recent jobs</h2>
         <div className="table-scroll"><table><thead><tr><th>When (UTC)</th><th>Repo</th><th>PR</th><th>Kind</th><th>Mode</th><th>Status</th></tr></thead><tbody>
           {jobs.map((j) => <tr key={j.id}><td>{j.createdAt.slice(0, 16).replace("T", " ")}</td><td>{j.repo}</td><td>{j.prNumber ? <a href={j.prUrl}>#{j.prNumber}</a> : <span className="muted">tag</span>}</td><td>{j.kind}</td><td>{j.mode}</td>
             <td><span className={j.status === "done" ? "pill" : j.status === "failed" ? "pill off" : "pill gray"}>{j.status}</span></td></tr>)}
           {!jobs.length && <tr><td colSpan={6} className="muted">Merge a PR to see Shiplog work.</td></tr>}
         </tbody></table></div>
       </div>
-      {outbox.length > 0 && <div className="panel fade-up d3"><h3>Latest PR comments</h3>{await Promise.all(outbox.map(async (o) => {
+      {outbox.length > 0 && <div className="panel fade-up d3"><h2>Latest PR comments</h2>{await Promise.all(outbox.map(async (o) => {
         const label = o.delivered ? `posted to ${await vcsDeliveryLabel(o.installationId)}` : !o.prNumber ? "tag release (no PR to comment on)" : "recorded (not posted)";
         return <div key={o.id}><p className="muted">{o.repo} #{o.prNumber} · {label}</p><pre>{o.body}</pre></div>;
       }))}</div>}

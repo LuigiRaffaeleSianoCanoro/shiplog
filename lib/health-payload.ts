@@ -19,8 +19,6 @@ export async function buildHealthPayload() {
     status: ok ? 200 : 503,
     body: {
       ok,
-      provider: env.llmProvider,
-      byok: env.byokEnabled,
       origin: originConfigured(),
       storage,
       storageReadable,

@@ -21,6 +21,8 @@ export function publicPathShouldReject(pathname: string): boolean {
   if (SKIP_PREFIXES.includes(first)) return false;
   if (first === "api") return false;
   if (segmentIsProbe(first) || segmentIsProbe(second)) return true;
+  // llms.txt alias. Other dot paths stay rejected (scanner probes).
+  if (first === ".well-known" && parts.length === 2 && second === "llms.txt") return false;
   if (!VALID_SEG.test(first) || !VALID_SEG.test(second)) return true;
   for (const seg of parts.slice(0, 2)) {
     if (seg.startsWith(".")) return true;

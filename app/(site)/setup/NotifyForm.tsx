@@ -18,7 +18,7 @@ export default function NotifyForm({ installationId, initial }: { installationId
 
   return (
     <div className="panel fade-up d2" style={{ marginTop: 16 }}>
-      <h3 style={{ marginTop: 0 }}>Notify webhooks</h3>
+      <h2 style={{ marginTop: 0 }}>Notify webhooks</h2>
       <p className="muted" style={{ fontSize: 14 }}>Optional HTTPS URLs (Slack incoming webhook, Discord webhook, or any JSON POST endpoint). Shiplog notifies on changelog entries and releases. One URL per line. You can also set <code>notify.webhooks</code> in <code>.shiplog.yml</code>.</p>
       <label className="muted" htmlFor="webhooks">Webhook URLs</label>
       <textarea id="webhooks" className="key" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="https://hooks.slack.com/services/…" style={{ marginTop: 8, width: "100%", fontFamily: "inherit" }} />
