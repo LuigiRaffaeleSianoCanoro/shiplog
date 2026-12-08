@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicMarketingOrigin } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -7,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/*/.git", "/*/.env", "/*/wp-", "/*.php"],
     },
-    sitemap: undefined,
+    sitemap: `${publicMarketingOrigin()}/sitemap.xml`,
   };
 }

@@ -1,0 +1,18 @@
+# Shiplog
+
+Shiplog turns every merged pull request on Cursor Origin into a Keep a Changelog entry, and every release into human-readable notes.
+
+Who it is for: teams and developers who keep repositories on Cursor Origin.
+
+Price: Shiplog charges nothing. There is no extra subscription. Cloud agents run on the Cursor plan of the person who installs Shiplog. A deploy set to operator test mode does not launch those agents and does not read the installer's key.
+
+Independence: Shiplog is an independent Origin App. Not affiliated with Cursor.
+
+License: Apache-2.0
+https://www.apache.org/licenses/LICENSE-2.0
+
+Source code: https://github.com/LuigiRaffaeleSianoCanoro/shiplog
+
+Website: https://shiplog.help
+Setup: https://shiplog.help/setup
+Privacy: https://shiplog.help/privacy

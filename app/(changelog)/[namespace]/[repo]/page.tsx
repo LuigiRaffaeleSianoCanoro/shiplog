@@ -14,14 +14,16 @@ type Props = { params: Promise<{ namespace: string; repo: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { namespace, repo } = await params;
   const loaded = await loadPublicChangelog(namespace, repo, getStore());
-  if (loaded.status === "store_unavailable") return { title: "Unavailable" };
-  if (loaded.status === "not_found") return { title: "Not found" };
+  if (loaded.status === "store_unavailable") return { title: { absolute: "Changelog unavailable — Shiplog" } };
+  if (loaded.status === "not_found") return { title: { absolute: "Changelog not found — Shiplog" } };
   const data = loaded.data;
   const title = publicPageTitle(namespace, repo);
+  const description = `Public changelog for ${data.repoSlug}`;
   const pageUrl = buildPublicMeta(publicSiteOrigin(), namespace, repo).pageUrl;
   return {
     title,
-    description: `Public changelog for ${data.repoSlug}`,
+    description,
+    openGraph: { title, description, url: pageUrl },
     alternates: {
       types: {
         "application/rss+xml": `${pageUrl}/feed.xml`,

@@ -50,7 +50,8 @@ Set these in the Vercel project **Settings → Environment Variables** for Produ
 - `SHIPLOG_KEY_ENC` — 32-byte AES master key, base64. Generate with `openssl rand -base64 32`. Used to encrypt stored Cursor API keys at rest.
 - `CRON_SECRET` — random string; required so `/api/cron/poll` is not public. Cron requests must send `Authorization: Bearer <CRON_SECRET>`.
 - `CRON_POLL_LOCK_TTL_MS` — optional; overlap-guard TTL in milliseconds for concurrent `/api/cron/poll` requests (default 90000).
-- `SHIPLOG_INSTALL_ORIGIN` — canonical HTTPS origin of **this** deployment, no trailing slash (for example `https://shiplog-yourname.vercel.app`). Must match an entry in the Origin app `installationRedirectUris`. Installs started on another host redirect here first.
+- `SHIPLOG_INSTALL_ORIGIN` — canonical HTTPS origin of **this** deployment, no trailing slash (for example `https://shiplog-yourname.vercel.app`). Must match an entry in the Origin app `installationRedirectUris`. Installs started on another host redirect here first. This is the install and callback host. It is not the marketing canonical.
+- `SHIPLOG_PUBLIC_ORIGIN` — HTTPS origin used for marketing canonical URLs, `sitemap.xml` and the `Sitemap:` line in `robots.txt` (no trailing slash). Defaults to `https://shiplog.help`. Self-hosters set this to their own site. Leave it unset only when that default is correct.
 
 ### AI and cost mode (pick one posture)
 
@@ -133,7 +134,7 @@ CDN-cached API responses (`s-maxage=300`) do not reach the function and do not c
 
 ## 4. Install Shiplog in your namespace
 
-1. Confirm `GET https://<your-host>/api/health` returns `ok: true` and `storage: "vercel-blob"`.
+1. Confirm `GET https://<your-host>/api/health` returns `ok: true` and `storage: "vercel-blob"`. The public JSON is `ok`, `origin`, `storage` and `storageReadable`. It does not include the LLM provider or whether key entry is on.
 2. **Origin (primary):** open `https://<your-host>/api/install/start` while logged into Cursor. Complete the Origin consent screen for your user or team namespace.
 3. **GitHub App (optional):** open `https://<your-host>/api/github/install/start` while logged into GitHub. Pick the org or user and repositories on GitHub.
 4. On `/setup`, either paste a Cursor API key (BYOK) or, if you set `SHIPLOG_BYOK_ENABLED=false`, finish setup without a key and use prompt-only changelog updates.

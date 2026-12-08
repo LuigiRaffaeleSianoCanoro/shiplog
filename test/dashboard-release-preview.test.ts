@@ -110,7 +110,7 @@ describe("dashboard page renders the release preview", () => {
     const { default: Dashboard } = await import("@/app/(site)/dashboard/page");
     const html = renderToStaticMarkup(await Dashboard({ searchParams: Promise.resolve(params) }));
     const start = html.indexOf('id="release-preview"');
-    const panel = start < 0 ? "" : html.slice(start, html.indexOf("<h3>Recent jobs</h3>"));
+    const panel = start < 0 ? "" : html.slice(start, html.indexOf("<h2>Recent jobs</h2>"));
     return { html, panel, store, fetchSpy };
   }
 

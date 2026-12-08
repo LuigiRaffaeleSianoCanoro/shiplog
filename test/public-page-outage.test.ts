@@ -47,7 +47,7 @@ describe("public changelog page when storage is down", () => {
   it("metadata during an outage is a plain Unavailable title, not an error", async () => {
     setStore(broken());
     const { generateMetadata } = await import("@/app/(changelog)/[namespace]/[repo]/page");
-    expect(await generateMetadata(props)).toEqual({ title: "Unavailable" });
+    expect(await generateMetadata(props)).toEqual({ title: { absolute: "Changelog unavailable — Shiplog" } });
   });
 
   it("the error boundary shows the outage copy, the operator hint and a Try again button", async () => {

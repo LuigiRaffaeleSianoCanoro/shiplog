@@ -15,6 +15,12 @@ describe("publicPathShouldReject", () => {
     expect(publicPathShouldReject("/foo/bar.php")).toBe(true);
   });
 
+  it("allows the llms.txt well-known alias and rejects other dot paths", () => {
+    expect(publicPathShouldReject("/.well-known/llms.txt")).toBe(false);
+    expect(publicPathShouldReject("/.well-known/security.txt")).toBe(true);
+    expect(publicPathShouldReject("/.git/HEAD")).toBe(true);
+  });
+
   it("rejects invalid slug segments", () => {
     expect(publicPathShouldReject("/../etc/passwd")).toBe(true);
     expect(publicPathShouldReject("/acme/../secret")).toBe(true);

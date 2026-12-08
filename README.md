@@ -172,7 +172,7 @@ Storage: **Vercel Blob, private store `shiplog-store`** in production (free on H
 - Optional: Supabase when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are set (`supabase/migrations/0001_shiplog.sql`). A local JSON file is used only outside Vercel, for dev.
 
 ## Deployment (Vercel, team luigi-canoros-projects)
-Production: https://shiplog-luigi-canoros-projects.vercel.app. Vercel Authentication is off, so webhooks and pages are public.
+Production: https://shiplog-luigi-canoros-projects.vercel.app. Vercel Authentication is off, so webhooks and pages are public. Marketing canonical URLs use https://shiplog.help (`SHIPLOG_PUBLIC_ORIGIN`, default). The home page names Cursor-plan agents only when `SHIPLOG_LLM_PROVIDER` is `cursor`. `GET /api/health` reports `ok`, `origin`, `storage` and `storageReadable` only.
 
 | Env var | Status |
 |---|---|

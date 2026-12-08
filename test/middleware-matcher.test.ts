@@ -17,6 +17,7 @@ describe("middleware matcher scope", () => {
   it("matches changelog slug paths", () => {
     expect(matches("/acme/demo")).toBe(true);
     expect(matches("/acme/demo/feed.xml")).toBe(true);
+    expect(matches("/.well-known/llms.txt")).toBe(true);
   });
 
   it("skips marketing, app, and API routes", () => {

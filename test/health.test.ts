@@ -26,7 +26,8 @@ describe("/api/health storage readability", () => {
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body).toMatchObject({ ok: false, storage: "vercel-blob", storageReadable: false });
-    expect(body.provider).toBeDefined();
+    expect(body).not.toHaveProperty("provider");
+    expect(body).not.toHaveProperty("byok");
   });
 
   it("returns 200 with storageReadable true when blob list succeeds", async () => {

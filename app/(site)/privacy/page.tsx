@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+import { PRIVACY_DESCRIPTION, PRIVACY_TITLE, publicPageMetadata } from "@/lib/site";
+
+export const metadata: Metadata = publicPageMetadata({
+  title: PRIVACY_TITLE,
+  description: PRIVACY_DESCRIPTION,
+  path: "/privacy",
+});
+
 export default function Privacy() {
   return (
     <main className="wrap page" style={{ maxWidth: 820 }}>
