@@ -8,14 +8,15 @@ import { GITHUB_SPONSORS_URL } from "@/lib/sponsors";
 import { vcsDeliveryLabel } from "@/lib/vcs";
 import { DEFAULT_CONFIG } from "@/lib/config";
 import { loadRepoConfig } from "@/lib/repo-config";
-import { releasePreviews } from "@/lib/release-preview";
+import { buildReleaseDrafts, localDemoEnabled } from "@/lib/release-draft";
+import { DEMO_INSTALLATION_ID, DEMO_REPO_SLUG } from "@/lib/demo-release-draft";
 import { ReleasePreview, type FlushAccess } from "./ReleasePreview";
 
 export const dynamic = "force-dynamic";
 const PREVIEW_CONFIG_REPOS = 20;
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ installation_id?: string; token?: string; flush?: string; repo?: string; prs?: string; runs?: string; failed?: string }> }) {
-  const { installation_id, token, flush, repo: flushRepo, prs, runs, failed } = await searchParams;
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ installation_id?: string; token?: string; flush?: string; repo?: string; prs?: string; runs?: string; failed?: string; draft?: string }> }) {
+  const { installation_id, token, flush, repo: flushRepo, prs, runs, failed, draft } = await searchParams;
   const store = getStore();
   // Scoped view needs the install session for that installation; the overview needs the operator token.
   const scoped = installation_id ?? null;
@@ -30,8 +31,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const jobs = allJobs.slice(0, 20);
   // group_bots lives in each repo's .shiplog.yml. Read it only for queued repos (capped, 2 s each) so a slow VCS can't stall the page; fall back to no grouping.
   const queuedRepos = [...new Set(allJobs.filter((j) => j.status === "queued").map((j) => `${j.installationId}\t${j.repo}`))].slice(0, PREVIEW_CONFIG_REPOS);
+  const demo = localDemoEnabled();
   const groupBots = new Map(await Promise.all(queuedRepos.map(async (k) => {
     const [inst, repo] = k.split("\t");
+    if (demo && inst === DEMO_INSTALLATION_ID && repo === DEMO_REPO_SLUG) return [k, true] as const;
     const cfg = await Promise.race([loadRepoConfig(inst, repo), new Promise<typeof DEFAULT_CONFIG>((r) => setTimeout(() => r(DEFAULT_CONFIG), 2000).unref?.())]).catch(() => DEFAULT_CONFIG);
     return [k, cfg.groupBots] as const;
   })));
@@ -39,7 +42,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sessionKey = scoped && session === scoped ? await store.getKey(scoped) : null;
   const flushAccess = (inst: string): FlushAccess => (scoped && session === scoped && inst === scoped ? (sessionKey ? { kind: "ready", keyLast4: sessionKey.last4 } : { kind: "no_key" }) : null);
   const notice = flush && flushRepo && scoped && session === scoped ? { status: flush, repo: flushRepo, prs: Number(prs) || undefined, runs: Number(runs) || undefined, failed: Number(failed) || undefined } : null;
-  const previews = releasePreviews(allJobs, (inst, repo) => groupBots.get(`${inst}\t${repo}`) ?? false);
+  const changelogOf = new Map(await Promise.all([...new Set(allJobs.filter((j) => j.status === "queued").map((j) => j.repo))].map(async (repo) => [repo, await store.getChangelog(repo)] as const)));
+  const drafts = buildReleaseDrafts(allJobs, (inst, repo) => groupBots.get(`${inst}\t${repo}`) ?? false, (_inst, repo) => changelogOf.get(repo) ?? null);
+  const canEdit = (inst: string) => Boolean(scoped && session === scoped && inst === scoped);
   const outbox = (await store.listOutbox(scoped ?? undefined)).slice(0, 5);
   return (
     <main className="wrap page" style={{ maxWidth: 1040 }}>
@@ -60,7 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {!installs.length && <tr><td colSpan={6} className="muted">No installations yet. <a href="/setup">Install on Origin or GitHub</a>.</td></tr>}
         </tbody></table></div>
       </div>
-      <ReleasePreview previews={previews} flushAccess={flushAccess} notice={notice} />
+      <ReleasePreview drafts={drafts} flushAccess={flushAccess} notice={notice} canEdit={canEdit} draftStatus={scoped && session === scoped ? draft : undefined} draftRepo={scoped && session === scoped ? flushRepo : undefined} localDemo={demo} />
       <div className="panel fade-up d2">
         <h3>Recent jobs</h3>
         <div className="table-scroll"><table><thead><tr><th>When (UTC)</th><th>Repo</th><th>PR</th><th>Kind</th><th>Mode</th><th>Status</th></tr></thead><tbody>

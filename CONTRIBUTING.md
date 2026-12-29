@@ -33,6 +33,7 @@ npm ci
 npm test           # vitest
 npm run typecheck  # tsc --noEmit
 npm run build      # next build
+npm run demo:release-draft   # local fixture dashboard at /dashboard/demo
 ```
 
 No real keys are needed. Tests mock every network call. For a local end-to-end run use `scripts/e2e-local.mjs` with `SHIPLOG_LLM_PROVIDER=neon` (Neon AI Gateway test mode) or with a mock gateway. See `.env.example` for every variable.

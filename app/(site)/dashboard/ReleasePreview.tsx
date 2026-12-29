@@ -1,4 +1,5 @@
-import type { RepoReleasePreview } from "@/lib/release-preview";
+import type { ReleaseDraft } from "@/lib/release-draft";
+import { ReleaseDraftEditor } from "./ReleaseDraftEditor";
 
 /** Who may start a manual flush for an installation: only its own install session, and only with a Cursor key. */
 export type FlushAccess = { kind: "ready"; keyLast4: string } | { kind: "no_key" } | null;
@@ -20,55 +21,93 @@ function noticeText(n: FlushNotice): { text: string; ok: boolean } | null {
   }
 }
 
-/** Read-only preview of the next batched release per repo. The only action is the explicit, session-only "Run batch now" form. */
-export function ReleasePreview({ previews, flushAccess = () => null, notice }: { previews: RepoReleasePreview[]; flushAccess?: (installationId: string) => FlushAccess; notice?: FlushNotice | null }) {
+function draftNotice(status: string | undefined, repo: string | undefined): string | null {
+  if (!status || !repo) return null;
+  if (status === "saved") return `Saved the draft for ${repo}.`;
+  if (status === "left-out") return `Left a pull request out of ${repo}.`;
+  if (status === "restored") return `Restored a pull request in ${repo}.`;
+  if (status === "written") return `Wrote the draft to the local changelog for ${repo}.`;
+  return null;
+}
+
+/** Next release draft: included bullets, left-out reasons, and session-only edits before the batch runs. */
+export function ReleasePreview({
+  drafts, flushAccess = () => null, notice, canEdit = () => false, draftStatus, draftRepo, localDemo = false,
+}: {
+  drafts: ReleaseDraft[];
+  flushAccess?: (installationId: string) => FlushAccess;
+  notice?: FlushNotice | null;
+  canEdit?: (installationId: string) => boolean;
+  draftStatus?: string;
+  draftRepo?: string;
+  localDemo?: boolean;
+}) {
   const n = notice ? noticeText(notice) : null;
-  if (!previews.length && !n) return null;
+  const saved = draftNotice(draftStatus, draftRepo);
+  if (!drafts.length && !n && !saved) return null;
   return (
     <div className="panel fade-up d2" id="release-preview">
-      <h3>Next release preview</h3>
+      <h3>Next release</h3>
       {n && <p className={n.ok ? "rp-notice" : "rp-notice off"} role="status">{n.text}</p>}
-      {previews.length > 0 && <p className="muted">PRs waiting for a batch, grouped the way the release comment will group them. Opening this view runs nothing.</p>}
-      {previews.map((p) => {
-        const left = p.grouped.length + p.skipped.length;
-        const count = p.bullets.length + p.grouped.length;
-        const ungroupedBots = p.bullets.filter((b) => b.bot).length;
-        const access = flushAccess(p.installationId);
-        const agentRuns = p.changelogFiles.length;
+      {saved && <p className="rp-notice" role="status">{saved}</p>}
+      {drafts.map((d) => {
+        const left = d.groupedNumbers.length + d.skipped.length;
+        const count = d.bullets.length + d.groupedNumbers.length;
+        const access = flushAccess(d.installationId);
+        const agentRuns = d.changelogFiles.length;
+        const editable = canEdit(d.installationId);
         return (
-          <section key={`${p.installationId}/${p.repo}`} className="rp-repo">
+          <section key={`${d.installationId}/${d.repo}`} className="rp-repo">
             <div className="rp-head">
-              <strong>{p.repo}</strong>
-              <span className="pill gray">{p.batch === "daily" ? "daily batch" : "waits for /shiplog release"}</span>
-              <span className="muted">{count} queued PR{count === 1 ? "" : "s"} since {p.since.slice(0, 10)}</span>
+              <strong>{d.repo}</strong>
+              {d.suggestedVersion && <span className="rd-version">v{d.suggestedVersion}</span>}
+              <span className="muted">{d.batch === "daily" ? "daily batch" : "waits for /shiplog release"}</span>
+              <span className="muted">{count} queued PR{count === 1 ? "" : "s"} since {d.since.slice(0, 10)}</span>
             </div>
-            <ul className="rp-list">
-              {p.bullets.map((b) => (
-                <li key={b.number}>
-                  <span className={b.section ? "pill outline" : "pill gray"}>{b.section ?? "agent picks"}</span>{" "}
-                  {b.breaking && <><span className="pill off">breaking</span>{" "}</>}
-                  {b.text} <a href={b.url}>#{b.number}</a>
-                  {b.explicit && <span className="muted"> · exact text from /shiplog entry</span>}
-                </li>
-              ))}
-              {p.botBullet && <li><span className="pill outline">Changed</span> {p.botBullet}</li>}
-            </ul>
-            {ungroupedBots > 1 && <p className="muted rp-note">{ungroupedBots} bot PRs get their own bullets. Add <code>group_bots: true</code> to <code>.shiplog.yml</code> to fold them into one.</p>}
-            {left > 0 && (
-              <div className="rp-left">
-                <p><strong>Left out of the changelog, and why</strong></p>
-                <ul>
-                  {p.grouped.length > 0 && <li>{p.grouped.length} bot PR{p.grouped.length === 1 ? "" : "s"} grouped into one bullet: {p.grouped.map((e) => `#${e.number}`).join(", ")}</li>}
-                  {p.skipped.map((s, i) => <li key={`${s.number}-${i}`}>#{s.number}: {s.reason}</li>)}
-                </ul>
+            <div className="rd-layout">
+              <div>
+                <ReleaseDraftEditor installationId={d.installationId} repo={d.repo} bullets={d.bullets} botBullet={d.botBullet} canEdit={editable} />
               </div>
-            )}
+              <aside className="rd-side">
+                {left > 0 && (
+                  <div className="rp-left">
+                    <p><strong>Left out of the changelog, and why</strong></p>
+                    <ul>
+                      {d.groupedNumbers.length > 0 && <li>{d.groupedNumbers.length} bot PR{d.groupedNumbers.length === 1 ? "" : "s"} grouped into one bullet: {d.groupedNumbers.map((n) => `#${n}`).join(", ")}</li>}
+                      {d.skipped.map((s, i) => (
+                        <li key={`${s.number}-${i}`}>
+                          #{s.number}: {s.reason}
+                          {editable && s.reason === "dashboard" && (
+                            <form method="post" action="/api/release-draft" className="rd-restore">
+                              <input type="hidden" name="installationId" value={d.installationId} />
+                              <input type="hidden" name="repo" value={d.repo} />
+                              <input type="hidden" name="number" value={s.number} />
+                              <input type="hidden" name="action" value="restore" />
+                              <button type="submit" className="rd-text-btn">Restore</button>
+                            </form>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <pre className="rd-markdown">{d.markdown}</pre>
+                {localDemo && editable && (
+                  <form method="post" action="/api/release-draft" className="rd-apply">
+                    <input type="hidden" name="installationId" value={d.installationId} />
+                    <input type="hidden" name="repo" value={d.repo} />
+                    <input type="hidden" name="action" value="applyLocal" />
+                    <button type="submit" className="btn sm">Write draft to changelog</button>
+                  </form>
+                )}
+              </aside>
+            </div>
             {access?.kind === "ready" && (
               <details className="rp-flush">
                 <summary className="btn">Run batch now</summary>
                 <form method="post" action="/api/batch/flush">
-                  <input type="hidden" name="installationId" value={p.installationId} />
-                  <input type="hidden" name="repo" value={p.repo} />
+                  <input type="hidden" name="installationId" value={d.installationId} />
+                  <input type="hidden" name="repo" value={d.repo} />
                   <p>
                     Starts {runs(agentRuns)} on your Cursor key (•••• {access.keyLast4}) to add these {count} PR{count === 1 ? "" : "s"} under <code>[Unreleased]</code>
                     {agentRuns > 1 ? `, one per changelog file` : ""}. No version is cut; comment <code>/shiplog release vX.Y.Z</code> for that.
@@ -81,7 +120,6 @@ export function ReleasePreview({ previews, flushAccess = () => null, notice }: {
           </section>
         );
       })}
-      {previews.length > 0 && <p className="muted rp-note">Bullets without exact text show the PR title. The agent rewrites them when it runs.</p>}
     </div>
   );
 }

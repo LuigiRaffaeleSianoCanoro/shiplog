@@ -36,6 +36,17 @@ export function leftOutBlock({ grouped, skipped }: { grouped: QueuedEntry[]; ski
   return lines.join("\n");
 }
 
+/** Human reason for an ignored changelog job. Dashboard skips keep the queued payload in JSON. */
+export function skipReason(result: string | null | undefined): string {
+  const raw = result ?? "";
+  if (raw.startsWith("excluded by ")) return raw.slice("excluded by ".length);
+  try {
+    const parsed = JSON.parse(raw) as { excluded?: unknown };
+    if (parsed && parsed.excluded === "dashboard") return "dashboard";
+  } catch { /* plain text reasons stay as stored */ }
+  return raw.replace(/^excluded by /, "");
+}
+
 /** Changelog jobs skipped (`ignored`) since the latest release (at or before `at` when given), oldest first. */
 export function skippedSince(jobs: Job[], repo: string, at?: string): SkippedPr[] {
   const mine = jobs.filter((j) => j.repo === repo);
@@ -44,7 +55,7 @@ export function skippedSince(jobs: Job[], repo: string, at?: string): SkippedPr[
   return mine
     .filter((j) => j.kind === "changelog" && j.status === "ignored" && j.prNumber && (!lastRelease || j.createdAt > lastRelease))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .map((j) => ({ number: j.prNumber, reason: (j.result ?? "").replace(/^excluded by /, "") }));
+    .map((j) => ({ number: j.prNumber, reason: skipReason(j.result) }));
 }
 
 export interface PreviewBullet { number: string; url: string; text: string; section: string | null; breaking: boolean; /** Set by `/shiplog entry`, so it ships verbatim; otherwise the agent rewrites the PR title. */ explicit: boolean; bot: boolean }
