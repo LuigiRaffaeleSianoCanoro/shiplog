@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "blob:diagnose": "npx --yes tsx scripts/blob-diagnose.ts"
+    "blob:diagnose": "npx --yes tsx scripts/blob-diagnose.ts",
+    "demo:release-draft": "node scripts/demo-release-draft.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

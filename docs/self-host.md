@@ -105,6 +105,7 @@ Users can install with `https://<your-host>/api/github/install/start` (same `SHI
 ### Local development only
 
 - `SHIPLOG_DATA_FILE` — path for JSON file storage when not on Vercel and Blob is not configured (default `.data/shiplog.json`).
+- `SHIPLOG_DEMO_RELEASE_DRAFT` — set to `1` only on a local machine to open `/dashboard/demo` with fixture pull requests. The route answers 404 on Vercel and whenever a Blob store is connected. Do not set it on a public host.
 
 ## Changelog read API and MCP
 

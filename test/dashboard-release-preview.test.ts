@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Job } from "@/lib/store";
 import { releasePreviews, skippedSince } from "@/lib/release-preview";
+import { buildReleaseDrafts } from "@/lib/release-draft";
+
+const draftsOf = (list: Job[], group: (installationId: string, repo: string) => boolean = () => false) =>
+  buildReleaseDrafts(list, group, () => null);
 
 let n = 0;
 function job(p: Partial<Job> & { at: string }): Job {
@@ -50,9 +54,9 @@ describe("dashboard release preview (backlog 21)", () => {
     const { ReleasePreview } = await import("@/app/(site)/dashboard/ReleasePreview");
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { createElement } = await import("react");
-    const render = (on: boolean) => renderToStaticMarkup(createElement(ReleasePreview, { previews: releasePreviews(jobs, () => on) }));
-    expect(render(false)).toContain("group_bots: true");
-    expect(render(true)).not.toContain("group_bots: true");
+    const render = (on: boolean) => renderToStaticMarkup(createElement(ReleasePreview, { drafts: draftsOf(jobs, () => on) }));
+    expect(render(false)).toContain("bump next from 16.4.2 to 16.4.5");
+    expect(render(true)).not.toContain("bump next from 16.4.2 to 16.4.5");
     expect(render(true)).toContain("2 bot PRs grouped into one bullet: #12, #14");
   });
 
@@ -120,15 +124,16 @@ describe("dashboard page renders the release preview", () => {
     expect(panel).toContain("waits for /shiplog release");
     expect(panel).toContain("4 queued PRs since 2026-11-02");
     expect(panel).toContain("Login no longer loops on Safari");
-    expect(panel).toContain("exact text from /shiplog entry");
+    expect(panel).toContain("v0.1.0");
     expect(panel).toMatch(/<span class="pill off">breaking<\/span>/);
     expect(panel).toContain("Dependency updates: next 16.4.5 (#12), zod 3.2.0 (#14)");
     expect(panel).toContain("2 bot PRs grouped into one bullet: #12, #14");
     expect(panel).toContain("#11: type chore");
     expect(panel).not.toContain("#8:");
     expect(panel).toContain("daily batch"); // acme/api
-    expect(panel).not.toContain("group_bots: true");
     expect(panel).toContain("secret other-tenant work"); // operator sees every installation
+    expect(panel).not.toContain("Leave out");
+    expect(panel).not.toContain("/api/release-draft");
     expect((await store.listJobs()).filter((j) => j.status === "queued")).toHaveLength(6);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -136,7 +141,7 @@ describe("dashboard page renders the release preview", () => {
   it("group_bots off in .shiplog.yml: bots keep their bullets and the panel says how to group them", async () => {
     const { panel } = await render({ token: "op-token-123" });
     expect(panel).not.toContain("Dependency updates:");
-    expect(panel).toContain("2 bot PRs get their own bullets");
+    expect(panel).toContain("bump next from 16.4.2 to 16.4.5");
   });
 
   it("an install session sees only its own installation's queue", async () => {
@@ -160,7 +165,7 @@ describe("dashboard page renders the release preview", () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { createElement } = await import("react");
     const mono = [queued("1", "feat: a", "2026-11-02T00:00:00Z", { changelogPaths: ["packages/a/CHANGELOG.md", "packages/b/CHANGELOG.md"] })];
-    const html = renderToStaticMarkup(createElement(ReleasePreview, { previews: releasePreviews(mono, () => false), flushAccess: () => ({ kind: "ready" as const, keyLast4: "1234" }) })).replace(/<!-- -->/g, "");
+    const html = renderToStaticMarkup(createElement(ReleasePreview, { drafts: draftsOf(mono), flushAccess: () => ({ kind: "ready" as const, keyLast4: "1234" }) })).replace(/<!-- -->/g, "");
     expect(html).toContain("Starts 2 agent runs on your Cursor key");
     expect(html).toContain(", one per changelog file");
     expect(html).toContain(">Start 2 agent runs</button>");
@@ -174,7 +179,7 @@ describe("dashboard page renders the release preview", () => {
 
   it("install session without a key: no form, a hint instead", async () => {
     const { panel } = await render({ installation_id: "i1" }, "i1");
-    expect(panel).not.toContain("<form");
+    expect(panel).not.toContain("/api/batch/flush");
     expect(panel).toContain("Add a Cursor key on the setup page to run this batch now");
   });
 
@@ -204,10 +209,17 @@ describe("dashboard page renders the release preview", () => {
     expect(html).not.toContain("Login no longer loops");
   });
 
+  it("an install session can edit bullets and leave a queued PR out", async () => {
+    const { panel } = await render({ installation_id: "i1" }, "i1");
+    expect(panel).toContain("Leave out");
+    expect(panel).toContain("/api/release-draft");
+    expect(panel).toContain("dark mode");
+  });
+
   it("hides the panel when nothing is queued", async () => {
     const { ReleasePreview } = await import("@/app/(site)/dashboard/ReleasePreview");
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { createElement } = await import("react");
-    expect(renderToStaticMarkup(createElement(ReleasePreview, { previews: [] }))).toBe("");
+    expect(renderToStaticMarkup(createElement(ReleasePreview, { drafts: [] }))).toBe("");
   });
 });
