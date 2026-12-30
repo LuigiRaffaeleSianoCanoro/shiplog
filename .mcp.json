@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "shiplog": {
+      "url": "https://shiplog.help/api/mcp"
+    }
+  }
+}

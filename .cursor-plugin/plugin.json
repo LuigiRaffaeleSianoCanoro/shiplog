@@ -1,0 +1,13 @@
+{
+  "name": "shiplog",
+  "description": "Read-only MCP server for Shiplog changelogs: fetch a repo's changelog, one release, or its monorepo changelog files.",
+  "version": "0.1.0",
+  "logo": "public/logo.svg",
+  "homepage": "https://shiplog.help",
+  "license": "Apache-2.0",
+  "keywords": ["changelog", "release-notes", "mcp", "keep-a-changelog", "semver"],
+  "author": {
+    "name": "Luigi Canoro",
+    "url": "https://github.com/LuigiRaffaeleSianoCanoro"
+  }
+}
